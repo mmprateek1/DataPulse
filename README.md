@@ -14,10 +14,6 @@ No sign-in is required. Start on **Overview** to explore 99,441 orders by purcha
 
 The public app runs on Streamlit Community Cloud and reads analytical data and import history from Neon PostgreSQL. CSV uploads and ETL execution are available in a local installation with a writer connection.
 
-## Current Indian logistics observations
-
-Choose **India live insights** for observed temperature and sustained wind at Delhi, Mumbai, Bengaluru, Chennai, Kolkata and Hyderabad airports. The page polls a shared five-minute feed while open, displays station times in IST, flags reports older than 90 minutes, and plots observations from the previous six hours. If the provider is unavailable, a returning session displays its last successful response with a warning. These readings provide logistics context independently of the historical Olist revenue figures. [NOAA Aviation Weather Center Data API](https://aviationweather.gov/data/api/)
-
 ## Verified historical import
 
 | Measure | Local PostgreSQL result |

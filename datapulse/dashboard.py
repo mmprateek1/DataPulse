@@ -15,7 +15,6 @@ from .demo import generate
 from .extraction import inspect_files
 from .pipeline import DEMO, HISTORICAL, run
 from .incremental_demo import PREVIEW
-from . import india_dashboard
 
 
 @st.cache_resource
@@ -99,7 +98,17 @@ def chart(db, version, params, title, x, y, style):
         fig.update_layout(
             height=265, margin=dict(l=0, r=16, t=8, b=0), showlegend=False
         )
-        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(
+            fig,
+            width="stretch",
+            config={
+                "displayModeBar": True,
+                "displaylogo": False,
+                "scrollZoom": False,
+                "doubleClick": "reset",
+                "modeBarButtons": [["zoom2d", "zoomIn2d", "zoomOut2d", "resetScale2d"]],
+            },
+        )
 
 
 def overview(db, version):
@@ -126,7 +135,6 @@ def overview(db, version):
     st.caption(
         "Revenue sums delivered item prices in BRL. Freight is excluded. Dates refer to order purchase."
     )
-    india_dashboard.render(compact=True)
     panels = [
         ("Monthly revenue", "month", "revenue", "trend"),
         ("Category revenue", "category", "revenue", "rank"),
