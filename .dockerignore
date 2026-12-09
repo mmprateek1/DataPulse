@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!datapulse/
+!datapulse/*.py
+!.streamlit/
+!.streamlit/config.toml
+!streamlit_app.py
+**/__pycache__/

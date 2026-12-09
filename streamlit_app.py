@@ -1,0 +1,63 @@
+import logging
+
+import streamlit as st
+
+from datapulse import dashboard as ui
+from datapulse.database import setting
+
+st.set_page_config(
+    page_title="DataPulse · Commerce intelligence",
+    page_icon=":material/monitoring:",
+    layout="wide",
+)
+st.html("""<style>
+[data-testid="stMetric"],[data-testid="stVerticalBlockBorderWrapper"]{background-color:white}
+h1{letter-spacing:-.045em} h3{letter-spacing:-.025em}
+.brand{font-size:1.85rem;font-weight:750;letter-spacing:-.055em;margin-bottom:1.6rem}
+.brand span{color:#67dbca}
+</style>""")
+st.sidebar.html('<div class="brand">Data<span>Pulse</span></div>')
+pages = [
+    "Overview",
+    "Data ingestion",
+    "ETL pipeline",
+    "Data quality",
+    "Data explorer",
+    "SQL analytics",
+    "System monitoring",
+]
+page = st.sidebar.radio("Workspace", pages)
+readonly = setting("READ_ONLY", "false").lower() == "true"
+try:
+    db = ui.connection(readonly)
+    runs = ui.history(db)
+    completed = runs[runs.status == "Succeeded"]
+    version = str(completed.iloc[0].id) if len(completed) else "empty"
+    label = completed.iloc[0].dataset if len(completed) else "Empty warehouse"
+    st.caption(f"COMMERCE INTELLIGENCE　 /　 {label.upper()}")
+    st.title("Commerce overview" if page == "Overview" else page)
+    if message := st.session_state.pop("receipt", None):
+        st.success(message)
+    if readonly:
+        st.sidebar.caption("Read-only workspace")
+    if page == "Overview":
+        ui.overview(db, version)
+    elif page == "Data ingestion":
+        ui.ingestion(db, runs, readonly)
+    elif page == "ETL pipeline":
+        ui.pipeline(db, runs, readonly)
+    elif page == "Data quality":
+        ui.quality(db, runs)
+    elif page == "Data explorer":
+        ui.explorer(db)
+    elif page == "SQL analytics":
+        ui.library(db, version)
+    else:
+        ui.monitoring(db, runs)
+except ValueError as exc:
+    st.error(str(exc))
+except Exception as exc:
+    logging.getLogger("datapulse.ui").error("Dashboard failure: %s", type(exc).__name__)
+    st.error(
+        "Warehouse operation failed. Check the database configuration, server availability and execution history."
+    )

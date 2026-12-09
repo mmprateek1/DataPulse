@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: datapulse
+      POSTGRES_USER: datapulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - warehouse:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datapulse -d datapulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://datapulse:${POSTGRES_PASSWORD}@db:5432/datapulse
+      DATA_DIR: /app/data/raw
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+volumes:
+  warehouse:

@@ -1,0 +1,9 @@
+/.tooling/
+/.venv/
+/.env
+/.streamlit/secrets.toml
+/data/
+__pycache__/
+.pytest_cache/
+*.log
+*.pyc
