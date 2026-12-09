@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 from datapulse import dashboard as ui
+from datapulse import india_dashboard
 from datapulse.database import setting
 
 st.set_page_config(
@@ -21,6 +22,7 @@ st.html(Path(__file__).parent / "datapulse" / "theme.html", unsafe_allow_javascr
 st.sidebar.html('<div class="brand">Data<span>Pulse</span></div>')
 pages = [
     "Overview",
+    "India live insights",
     "Data ingestion",
     "ETL pipeline",
     "Data quality",
@@ -29,6 +31,9 @@ pages = [
     "System monitoring",
 ]
 page = st.sidebar.radio("Workspace", pages)
+if page == "India live insights":
+    india_dashboard.render()
+    st.stop()
 readonly = setting("READ_ONLY", "false").lower() == "true"
 try:
     db = ui.connection(readonly)

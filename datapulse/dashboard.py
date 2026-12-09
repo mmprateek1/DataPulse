@@ -15,6 +15,7 @@ from .demo import generate
 from .extraction import inspect_files
 from .pipeline import DEMO, HISTORICAL, run
 from .incremental_demo import PREVIEW
+from . import india_dashboard
 
 
 @st.cache_resource
@@ -125,6 +126,7 @@ def overview(db, version):
     st.caption(
         "Revenue sums delivered item prices in BRL. Freight is excluded. Dates refer to order purchase."
     )
+    india_dashboard.render(compact=True)
     panels = [
         ("Monthly revenue", "month", "revenue", "trend"),
         ("Category revenue", "category", "revenue", "rank"),
