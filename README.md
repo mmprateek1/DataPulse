@@ -6,7 +6,13 @@
 
 DataPulse takes Olist's historical Brazilian e-commerce CSVs from source files to a queryable PostgreSQL warehouse. An analyst can trace a revenue figure back to order items, inspect payment discrepancies, and see which records changed in each import.
 
-![Commerce overview calculated from the historical Olist warehouse](docs/overview.png)
+[Open the live DataPulse dashboard](https://mmprateek1-datapulse-streamlit-app-btglmc.streamlit.app/)
+
+No sign-in is required. Start on **Overview** to explore 99,441 orders by purchase period and customer state. Select **Light** or **Dark** in the upper-right corner to change the theme. Open **SQL analytics → Payment reconciliation** to see how item prices, freight, and payments compare for the selected orders.
+
+![Public commerce overview showing historical revenue, order totals, and the theme controls](docs/overview.png)
+
+The public app runs on Streamlit Community Cloud and reads analytical data and import history from Neon PostgreSQL. CSV uploads and ETL execution are available in a local installation with a writer connection.
 
 ## Verified historical import
 
@@ -101,7 +107,7 @@ The warehouse preserves one raw snapshot per successful batch. Cleaned staging a
 
 Install `pytest` alongside the application requirements and run `python -m pytest -q`. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database or use the local configured connection. Tests allocate a unique schema and remove it on completion. They exercise CSV validation, malformed fields, duplicate and foreign key rejection, rollback, repeated loads, modified and added items, filters, SQL metrics and reconciliation.
 
-The GitHub Actions workflow builds the Compose stack, waits for health checks, executes a synthetic import and runs the tests. For a public Streamlit deployment, use an external persistent PostgreSQL database with a restricted reader account. [Deployment guide](docs/deployment.md)
+The GitHub Actions workflow builds the Compose stack, waits for health checks, executes a synthetic import and runs the tests. Streamlit deploys application changes from `main`. Updating the hosted data requires a separate warehouse refresh. The public app connects with a restricted reader account. [Deployment guide](docs/deployment.md)
 
 ## Scope and limitations
 
