@@ -20,9 +20,13 @@ h1{letter-spacing:-.045em} h3{letter-spacing:-.025em}
 </style>""")
 st.html(Path(__file__).parent / "datapulse" / "theme.html", unsafe_allow_javascript=True)
 st.sidebar.html('<div class="brand">Data<span>Pulse</span></div>')
-dataset = st.sidebar.radio("Dataset", ["Olist historical", "PhonePe payments", "ONDC retail"])
-if dataset == "PhonePe payments":
-    india.phonepe()
+dataset = st.sidebar.radio("Dataset", ["Olist historical", "India payments", "ONDC retail"])
+if dataset == "India payments":
+    view = st.radio("Payments view", ["UPI App Comparison", "PhonePe Pulse"], horizontal=True)
+    if view == "UPI App Comparison":
+        india.upi_comparison()
+    else:
+        india.phonepe()
     st.stop()
 if dataset == "ONDC retail":
     india.ondc()

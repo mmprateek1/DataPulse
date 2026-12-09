@@ -1,7 +1,50 @@
 from pathlib import Path
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
+
+
+def upi_comparison():
+    st.title("UPI App Comparison")
+    data = pd.read_csv(Path(__file__).with_name("upi_apps.csv"))
+    periods = sorted(data.month.unique(), reverse=True)
+    month = st.selectbox("Reporting month", periods, format_func=lambda m: pd.Timestamp(m).strftime("%B %Y"))
+    current = data[data.month == month].sort_values("transactions", ascending=False)
+    previous_month = str(pd.Period(month, freq="M") - 1)
+    previous = data[data.month == previous_month].set_index("app").share_pct
+
+    for col, row in zip(st.columns(3), current.itertuples()):
+        delta = None
+        if row.app in previous:
+            delta = f"{row.share_pct - previous[row.app]:+.2f} pp vs prior month"
+        col.metric(row.app, f"{row.share_pct:.2f}%", delta, border=True)
+    st.caption("Share of transaction count across all reported UPI payer apps. Changes are in percentage points.")
+
+    display = current[["app", "transactions", "value_crore"]].copy()
+    display["transactions"] = display.transactions.map("{:,.0f}".format)
+    display["value_crore"] = display.value_crore.map("{:,.2f}".format)
+    display.columns = ["App", "Payments", "Payment value (₹ crore)"]
+    st.dataframe(display, hide_index=True, width="stretch")
+
+    st.subheader("Monthly share of UPI transactions")
+    trend = data[data.month <= month].sort_values("month")
+    chart = px.line(
+        trend, x="month", y="share_pct", color="app", markers=True,
+        labels={"month": "Month", "share_pct": "Share (%)", "app": "App"},
+        color_discrete_map={"PhonePe": "#8856C7", "Google Pay": "#3679B6", "Paytm": "#168979"},
+    )
+    chart.update_traces(hovertemplate="%{x|%b %Y} · %{y:.2f}%")
+    chart.update_layout(hovermode="x unified", legend_title_text="", dragmode=False)
+    chart.update_xaxes(type="date", fixedrange=True)
+    chart.update_yaxes(rangemode="tozero", fixedrange=True)
+    st.plotly_chart(chart, config={"displayModeBar": False, "scrollZoom": False})
+    st.caption(
+        f"Monthly snapshot through {pd.Timestamp(periods[0]):%B %Y}. "
+        "[NPCI UPI Ecosystem Statistics](https://www.npci.org.in/product/ecosystem-statistics/upi) · "
+        "[Payments Report compilation](https://payments.report/upi/apps) · "
+        "[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"
+    )
 
 
 def phonepe():
