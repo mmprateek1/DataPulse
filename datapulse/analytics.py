@@ -1,5 +1,10 @@
 """Fixed SQL library. Each query uses a purchase-date and customer-state cohort."""
 
+import json
+from datetime import date, timedelta
+from functools import lru_cache
+from pathlib import Path
+
 import pandas as pd
 from sqlalchemy import text
 
@@ -120,5 +125,41 @@ def query(db, sql, **params):
         return pd.read_sql_query(text(sql), conn, params=params)
 
 
-def report(db, title, filters):
-    return query(db, COHORT + QUERIES[title][1], **filters)
+@lru_cache(maxsize=1)
+def historical_rates():
+    source = json.loads(Path(__file__).with_name("olist_fx.json").read_text())
+    quotes = source["rates"]
+    day = date.fromisoformat(min(quotes))
+    rates = {}
+    while day <= date.fromisoformat(max(quotes)):
+        key = day.isoformat()
+        if key in quotes:
+            rate = quotes[key]["INR"]
+        rates[key] = rate
+        day += timedelta(days=1)
+    return rates
+
+
+def report(db, title, filters, currency="BRL"):
+    sql = QUERIES[title][1]
+    if currency != "INR" or title not in {
+        "Commerce totals", "Monthly revenue", "Category revenue", "Payment methods"
+    }:
+        return query(db, COHORT + sql, **filters)
+
+    rates = historical_rates()
+    if not all(filters[key].isoformat() in rates for key in ("start", "end")):
+        raise ValueError("Historical INR rates do not cover the selected period.")
+    # Convert at purchase-day rates before summing or ranking any amounts.
+    converted = """, fx AS (
+        SELECT key::date AS purchase_day, value::numeric AS rate
+        FROM jsonb_each_text(CAST(:rates AS jsonb))
+    ), priced_items AS (
+        SELECT i.order_id, i.product_id, i.price * fx.rate AS price
+        FROM fact_order_items i JOIN cohort USING(order_id) JOIN fx USING(purchase_day)
+    ), priced_payments AS (
+        SELECT p.order_id, p.payment_type, p.payment_value * fx.rate AS payment_value
+        FROM fact_payments p JOIN cohort USING(order_id) JOIN fx USING(purchase_day)
+    ) """
+    sql = sql.replace("fact_order_items", "priced_items").replace("fact_payments", "priced_payments")
+    return query(db, COHORT + converted + sql, rates=json.dumps(rates), **filters)

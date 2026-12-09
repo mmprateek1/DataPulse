@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 
 from datapulse import dashboard as ui
+from datapulse import india
 from datapulse.database import setting
 
 st.set_page_config(
@@ -19,6 +20,13 @@ h1{letter-spacing:-.045em} h3{letter-spacing:-.025em}
 </style>""")
 st.html(Path(__file__).parent / "datapulse" / "theme.html", unsafe_allow_javascript=True)
 st.sidebar.html('<div class="brand">Data<span>Pulse</span></div>')
+dataset = st.sidebar.radio("Dataset", ["Olist historical", "PhonePe payments", "ONDC retail"])
+if dataset == "PhonePe payments":
+    india.phonepe()
+    st.stop()
+if dataset == "ONDC retail":
+    india.ondc()
+    st.stop()
 pages = [
     "Overview",
     "Data ingestion",
@@ -28,7 +36,8 @@ pages = [
     "SQL analytics",
     "System monitoring",
 ]
-page = st.sidebar.radio("Workspace", pages)
+with st.sidebar.expander("Olist tools"):
+    page = st.selectbox("View", pages)
 readonly = setting("READ_ONLY", "false").lower() == "true"
 try:
     db = ui.connection(readonly)
@@ -37,7 +46,7 @@ try:
     version = str(completed.iloc[0].id) if len(completed) else "empty"
     label = completed.iloc[0].dataset if len(completed) else "Empty warehouse"
     st.caption(f"COMMERCE INTELLIGENCE　 /　 {label.upper()}")
-    st.title("Commerce overview" if page == "Overview" else page)
+    st.title(f"{label} overview" if page == "Overview" else page)
     if message := st.session_state.pop("receipt", None):
         st.success(message)
     if readonly:

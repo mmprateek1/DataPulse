@@ -8,7 +8,13 @@ DataPulse takes Olist's historical Brazilian e-commerce CSVs from source files t
 
 [Open the live DataPulse dashboard](https://mmprateek1-datapulse-streamlit-app-btglmc.streamlit.app/)
 
-No sign-in is required. Start on **Overview** to explore 99,441 orders by purchase period and customer state. Use the sun-and-moon switch in the upper-right corner to change the theme. Open **SQL analytics → Payment reconciliation** to see how item prices, freight, and payments compare for the selected orders.
+The sidebar offers three datasets. No sign-in is required.
+
+- **Olist historical** explores 99,441 Brazilian orders. Choose BRL or INR on the overview. Each order uses the published purchase-day BRL/INR rate, carrying the latest preceding quote over weekends and holidays. Warehouse records and SQL tools retain source currency. [Frankfurter historical rate series](https://api.frankfurter.dev/v1/2016-08-25..2018-10-18?base=BRL&symbols=INR)
+- **PhonePe payments** covers national transaction counts for retail, utility and person-to-person payments from Q1 2018 to Q3 2026. Select a quarter for its totals and trend. The app bundles the published national aggregates under CDLA-Permissive-2.0. [PhonePe Pulse data](https://github.com/PhonePe/pulse/tree/main/data/aggregated/transaction/country/india)
+- **ONDC retail** shows Indian retail network coverage from the Economic Survey 2024–25 and a July 2024 snapshot of three retail categories. Each panel links to its source. [Economic Survey, chapter 8](https://www.indiabudget.gov.in/budget2025-26/economicsurvey/doc/eschapter/echap08.pdf#page=18)
+
+Expand **Olist tools** for ingestion, ETL, data quality, the explorer, SQL reports and monitoring. Use the sun-and-moon switch to change the theme.
 
 ![Public commerce overview showing historical revenue, order totals, and the theme controls](docs/overview.png)
 

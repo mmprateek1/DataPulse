@@ -8,7 +8,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from .analytics import COHORT, QUERIES, query, report
+from .analytics import COHORT, QUERIES, historical_rates, query, report
 from .catalog import SOURCES
 from .database import engine, initialize, setting
 from .demo import generate
@@ -62,15 +62,15 @@ def filters(db):
 
 
 @st.cache_data(ttl=300, max_entries=256, show_spinner=False)
-def cached_report(_db, version, title, params):
-    return report(_db, title, params)
+def cached_report(_db, version, title, params, currency="BRL"):
+    return report(_db, title, params, currency)
 
 
-def chart(db, version, params, title, x, y, style):
+def chart(db, version, params, title, x, y, style, currency):
     data = (
-        cached_report(db, version, title, params).head(10)
+        cached_report(db, version, title, params, currency).head(10)
         if style == "rank"
-        else cached_report(db, version, title, params)
+        else cached_report(db, version, title, params, currency)
     )
     with st.container(border=True):
         st.subheader(title)
@@ -82,7 +82,7 @@ def chart(db, version, params, title, x, y, style):
             y: y.replace("_", " ").capitalize(),
         }
         if y in ("revenue", "paid"):
-            labels[y] += " (BRL)"
+            labels[y] += f" ({currency})"
         if style == "trend":
             fig = px.area(data, x=x, y=y, labels=labels)
             fig.update_traces(line_color="#087F76", fillcolor="rgba(8,127,118,0.12)")
@@ -113,13 +113,16 @@ def chart(db, version, params, title, x, y, style):
 
 def overview(db, version):
     params = filters(db)
-    totals = cached_report(db, version, "Commerce totals", params).iloc[0]
+    covered = all(params[k].isoformat() in historical_rates() for k in ("start", "end"))
+    currency = st.radio("Overview currency", ["BRL", "INR"] if covered else ["BRL"], horizontal=True)
+    symbol = "₹" if currency == "INR" else "R$"
+    totals = cached_report(db, version, "Commerce totals", params, currency).iloc[0]
     labels = [
-        ("Delivered revenue", "revenue", "R$ {:,.0f}"),
+        ("Delivered revenue", "revenue", symbol + " {:,.0f}"),
         ("Orders", "orders", "{:,.0f}"),
         ("Customers", "customers", "{:,.0f}"),
         ("Products sold or ordered", "products", "{:,.0f}"),
-        ("Average order value", "average_order_value", "R$ {:,.2f}"),
+        ("Average order value", "average_order_value", symbol + " {:,.2f}"),
         ("Average review", "average_review", "{:.2f} / 5"),
     ]
     for start in (0, 3):
@@ -133,8 +136,10 @@ def overview(db, version):
                 border=True,
             )
     st.caption(
-        "Revenue sums delivered item prices in BRL. Freight is excluded. Dates refer to order purchase."
+        "Revenue sums delivered item prices and excludes freight. Dates refer to order purchase."
     )
+    if currency == "INR":
+        st.caption("INR equivalents use the purchase date’s reference rate, carried forward on non-reporting days. [Historical rates](https://frankfurter.dev/)")
     panels = [
         ("Monthly revenue", "month", "revenue", "trend"),
         ("Category revenue", "category", "revenue", "rank"),
@@ -148,7 +153,7 @@ def overview(db, version):
     for i in range(0, len(panels), 2):
         for col, panel in zip(st.columns(2), panels[i : i + 2]):
             with col:
-                chart(db, version, params, *panel)
+                chart(db, version, params, *panel, currency)
 
 
 def execute(db, folder, label):
