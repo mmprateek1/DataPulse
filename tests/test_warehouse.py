@@ -147,3 +147,28 @@ def test_quality_and_failure_rollback(db, files):
             ).scalar_one()
             == 2
         )
+
+
+def test_late_csv_failure_is_atomic_and_retryable(db, files):
+    reviews = files / SOURCES["reviews"].file
+    original = reviews.read_bytes()
+    # CSV headers are valid. The broken final file fails after six sources have loaded.
+    with reviews.open("ab") as stream:
+        stream.write(b'"unterminated')
+    with pytest.raises(csv.Error):
+        run(db, files, DEMO)
+    with db.connect() as conn:
+        for table in (
+            "raw_records",
+            "stg_customers",
+            "dim_customers",
+            "fact_orders",
+            "imports",
+        ):
+            assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+        assert (
+            conn.execute(text("SELECT status FROM pipeline_runs")).scalar_one()
+            == "Failed"
+        )
+    reviews.write_bytes(original)
+    assert run(db, files, DEMO)["loaded"] == 94

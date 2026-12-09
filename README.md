@@ -1,5 +1,7 @@
 # DataPulse
 
+[![Verify warehouse](https://github.com/mmprateek1/DataPulse/actions/workflows/verify.yml/badge.svg)](https://github.com/mmprateek1/DataPulse/actions/workflows/verify.yml)
+
 **Turning Raw E-Commerce Data into Actionable Intelligence.**
 
 DataPulse takes Olist's historical Brazilian e-commerce CSVs from source files to a queryable PostgreSQL warehouse. An analyst can trace a revenue figure back to order items, inspect payment discrepancies, and see which records changed in each import.
@@ -27,7 +29,7 @@ flowchart LR
     E --> R[(Raw payloads and batch IDs)]
     E --> V[Clean types and check business keys]
     V --> Q[(Rejected records and reasons)]
-    V --> S[(Fingerprint-indexed staging)]
+    V --> S[(Staging with row fingerprints)]
     S --> W[(PostgreSQL dimensions and facts)]
     W --> SQL[Curated SQL analyses]
     SQL --> UI[Streamlit and Plotly]

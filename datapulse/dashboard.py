@@ -27,7 +27,7 @@ def connection(read_only):
 def history(db):
     return query(
         db,
-        """SELECT id,pipeline,dataset,status,started_at,ended_at,
+        """SELECT id::text AS id,pipeline,dataset,status,started_at,ended_at,
         round(extract(epoch from ended_at-started_at)::numeric,2) AS seconds,
         extracted,extracted-rejected AS validated,loaded,rejected,duplicates,missing,error
         FROM pipeline_runs ORDER BY started_at DESC""",
@@ -195,7 +195,8 @@ def ingestion(db, runs, readonly):
     st.dataframe(
         query(
             db,
-            """SELECT r.started_at,i.* FROM imports i JOIN pipeline_runs r ON r.id=i.batch_id
+            """SELECT r.started_at,i.source,i.extracted,i.loaded,i.rejected,i.filename,i.batch_id::text
+        FROM imports i JOIN pipeline_runs r ON r.id=i.batch_id
         ORDER BY r.started_at DESC,source LIMIT 350""",
         ),
         hide_index=True,
@@ -206,8 +207,37 @@ def pipeline(db, runs, readonly):
     st.markdown("**Extract**　→　**Transform**　→　**Validate**　→　**Load**")
     if not readonly and st.button("Run configured historical pipeline", type="primary"):
         execute(db, Path(setting("DATA_DIR", "data/raw")), HISTORICAL)
+    if not runs.empty:
+        latest = runs.iloc[0]
+        st.subheader("Latest execution")
+        st.caption(f"{latest.pipeline} · {latest.status} · {latest.id}")
+        for col, field in zip(
+            st.columns(4), ("extracted", "validated", "loaded", "rejected")
+        ):
+            col.metric(field.capitalize(), f"{latest[field]:,}", border=True)
+        if pd.notna(latest.seconds):
+            st.caption(f"Completed in {latest.seconds:,.2f} seconds.")
     st.subheader("Execution history")
-    st.dataframe(runs, hide_index=True)
+    st.dataframe(
+        runs,
+        hide_index=True,
+        column_order=(
+            "started_at",
+            "status",
+            "seconds",
+            "extracted",
+            "loaded",
+            "rejected",
+            "id",
+            "pipeline",
+            "dataset",
+            "ended_at",
+            "validated",
+            "duplicates",
+            "missing",
+            "error",
+        ),
+    )
 
 
 def quality(db, runs):
