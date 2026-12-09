@@ -2,6 +2,7 @@
 !requirements.txt
 !datapulse/
 !datapulse/*.py
+!datapulse/theme.html
 !.streamlit/
 !.streamlit/config.toml
 !streamlit_app.py

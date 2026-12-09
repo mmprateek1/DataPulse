@@ -1,5 +1,4 @@
-[theme]
-base = "light"
+[theme.light]
 primaryColor = "#087F76"
 backgroundColor = "#F5F7FA"
 secondaryBackgroundColor = "#E8EEF3"
@@ -11,6 +10,13 @@ backgroundColor = "#11283F"
 secondaryBackgroundColor = "#28425C"
 textColor = "#E8F1F8"
 primaryColor = "#5AD3C1"
+
+[theme.dark]
+primaryColor = "#62D9C5"
+backgroundColor = "#101D2B"
+secondaryBackgroundColor = "#1D3042"
+textColor = "#E5EEF6"
+borderColor = "#40566B"
 
 [browser]
 gatherUsageStats = false

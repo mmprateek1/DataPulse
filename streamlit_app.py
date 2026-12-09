@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 
 import streamlit as st
 
@@ -11,11 +12,12 @@ st.set_page_config(
     layout="wide",
 )
 st.html("""<style>
-[data-testid="stMetric"],[data-testid="stVerticalBlockBorderWrapper"]{background-color:white}
+[data-testid="stMetric"]{background-color:var(--st-secondary-background-color)}
 h1{letter-spacing:-.045em} h3{letter-spacing:-.025em}
 .brand{font-size:1.85rem;font-weight:750;letter-spacing:-.055em;margin-bottom:1.6rem}
 .brand span{color:#67dbca}
 </style>""")
+st.html(Path(__file__).parent / "datapulse" / "theme.html", unsafe_allow_javascript=True)
 st.sidebar.html('<div class="brand">Data<span>Pulse</span></div>')
 pages = [
     "Overview",

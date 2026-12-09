@@ -1,0 +1,50 @@
+<style>
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"], [data-testid="stMainMenuPopover"] { display: none !important; }
+#dp-theme {
+  position: fixed; top: .58rem; right: 1rem; z-index: 1000000;
+  display: flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--st-background-color); color: var(--st-text-color);
+  border: 1px solid var(--st-border-color); border-radius: 2rem;
+}
+#dp-theme button {
+  font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.5;
+  padding: .25rem .75rem; border: 0; border-radius: 1rem;
+  color: inherit; background: transparent; cursor: pointer;
+}
+#dp-theme button[aria-pressed="true"] { background: var(--st-secondary-background-color); }
+#dp-theme button:focus-visible { outline: 2px solid var(--st-primary-color); }
+</style>
+<div id="dp-theme" role="group" aria-label="Color theme">
+  <button type="button" data-mode="Light">Light</button>
+  <button type="button" data-mode="Dark">Dark</button>
+</div>
+<script>
+(() => {
+  const control = document.getElementById("dp-theme");
+  const app = document.querySelector('[data-testid="stApp"]');
+  if (!control || !app) return;
+  const buttons = control.querySelectorAll("button");
+  function sync() {
+    const rgb = getComputedStyle(app).backgroundColor.match(/\d+/g);
+    if (!rgb) return;
+    const mode = Number(rgb[1]) < 128 ? "Dark" : "Light";
+    buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+  }
+  sync();
+  control.onclick = event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const menu = document.querySelector('[data-testid="stMainMenuButton"]');
+    if (!menu) return;
+    menu.click();
+    requestAnimationFrame(() => {
+      const option = document.querySelector('[data-testid="stMainMenuItem-theme-' + button.dataset.mode + '"]');
+      option?.click();
+      if (menu.getAttribute("aria-expanded") === "true") menu.click();
+      requestAnimationFrame(sync);
+      button.focus({preventScroll:true});
+    });
+  };
+})();
+</script>
