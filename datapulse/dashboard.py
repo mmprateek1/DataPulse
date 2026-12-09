@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +14,7 @@ from .database import engine, initialize, setting
 from .demo import generate
 from .extraction import inspect_files
 from .pipeline import DEMO, HISTORICAL, run
+from .incremental_demo import PREVIEW
 
 
 @st.cache_resource
@@ -205,6 +207,11 @@ def ingestion(db, runs, readonly):
 
 def pipeline(db, runs, readonly):
     st.markdown("**Extract**　→　**Transform**　→　**Validate**　→　**Load**")
+    st.subheader("Incremental loading demo")
+    st.caption(
+        "Three measured ETL runs on a separate synthetic dataset. The final run changes a R$50 item to R$60 and adds a R$5 item."
+    )
+    st.dataframe(json.loads(PREVIEW.read_text()), hide_index=True)
     if not readonly and st.button("Run configured historical pipeline", type="primary"):
         execute(db, Path(setting("DATA_DIR", "data/raw")), HISTORICAL)
     if not runs.empty:
@@ -288,8 +295,49 @@ def quality(db, runs):
         "Payment reconciliation",
         dict(start=date(1900, 1, 1), end=date(2200, 1, 1), state="All states"),
     )
-    st.write(f"{len(anomalies):,} orders flagged")
-    st.dataframe(anomalies.head(200), hide_index=True)
+    if anomalies.empty:
+        st.info("No orders flagged for reconciliation.")
+        return
+    total = int(anomalies.cohort_orders.iloc[0])
+    absolute = anomalies.difference.abs()
+    a, b, c = st.columns(3)
+    a.metric("Orders flagged", f"{len(anomalies):,}", border=True)
+    b.metric("Share of orders", f"{len(anomalies) / total:.2%}", border=True)
+    c.metric("Total absolute difference", f"R$ {absolute.sum():,.2f}", border=True)
+    st.caption(
+        "Difference is payments minus items and freight. A missing side contributes zero to the amount. This measures discrepancies, not losses."
+    )
+    summary = (
+        anomalies.assign(absolute_brl=absolute)
+        .groupby("reason", as_index=False)
+        .agg(orders=("order_id", "size"), absolute_brl=("absolute_brl", "sum"))
+    )
+    st.dataframe(summary, hide_index=True)
+    reason = st.selectbox("Discrepancy type", summary.reason)
+    group = anomalies[anomalies.reason == reason]
+    order = st.selectbox("Inspect order", group.order_id)
+    st.dataframe(
+        group[group.order_id == order][["order_id", "expected", "paid", "difference"]],
+        hide_index=True,
+    )
+    st.write("Order items and freight")
+    st.dataframe(
+        query(
+            db,
+            "SELECT order_item_id,product_id,price,freight_value FROM fact_order_items WHERE order_id=:id ORDER BY order_item_id",
+            id=order,
+        ),
+        hide_index=True,
+    )
+    st.write("Payment records")
+    st.dataframe(
+        query(
+            db,
+            "SELECT payment_sequential,payment_type,payment_value FROM fact_payments WHERE order_id=:id ORDER BY payment_sequential",
+            id=order,
+        ),
+        hide_index=True,
+    )
 
 
 def explorer(db):
@@ -343,6 +391,15 @@ def library(db, version):
 
 def monitoring(db, runs):
     st.success("PostgreSQL connected")
+    st.subheader("Last verified hosted refresh")
+    refresh = query(
+        db,
+        "SELECT refreshed_at,orders,revenue,batch_id::text FROM warehouse_refreshes ORDER BY refreshed_at DESC LIMIT 1",
+    )
+    if refresh.empty:
+        st.caption("No hosted publication recorded in this database.")
+    else:
+        st.dataframe(refresh, hide_index=True)
     finished = runs[runs.status.isin(["Succeeded", "Failed"])]
     rate = f"{(finished.status == 'Succeeded').mean():.1%}" if len(finished) else "—"
     for col, (label, value) in zip(

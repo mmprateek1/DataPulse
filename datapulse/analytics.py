@@ -101,10 +101,16 @@ FROM cohort""",
     ),
     "Payment reconciliation": (
         "Which orders have missing payments, missing items or a difference above R$0.01?",
-        """SELECT o.order_id,i.expected,p.paid,p.paid-i.expected AS difference FROM cohort o
+        """SELECT o.order_id,i.expected,p.paid,coalesce(p.paid,0)-coalesce(i.expected,0) AS difference,
+        CASE WHEN i.expected IS NULL AND p.paid IS NULL THEN 'Missing items and payment'
+             WHEN i.expected IS NULL THEN 'Missing items'
+             WHEN p.paid IS NULL THEN 'Missing payment'
+             ELSE 'Amount mismatch' END AS reason,
+        (SELECT count(*) FROM cohort) AS cohort_orders FROM cohort o
         LEFT JOIN (SELECT order_id,sum(price+freight_value) AS expected FROM fact_order_items GROUP BY 1) i USING(order_id)
         LEFT JOIN (SELECT order_id,sum(payment_value) AS paid FROM fact_payments GROUP BY 1) p USING(order_id)
-        WHERE i.expected IS NULL OR p.paid IS NULL OR abs(p.paid-i.expected)>0.01 ORDER BY o.order_id""",
+        WHERE i.expected IS NULL OR p.paid IS NULL OR abs(p.paid-i.expected)>0.01
+        ORDER BY abs(coalesce(p.paid,0)-coalesce(i.expected,0)) DESC,o.order_id""",
     ),
 }
 

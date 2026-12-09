@@ -91,6 +91,10 @@ For a CLI demo, generate fixtures with `python -m datapulse.demo`, then use `pyt
 | SQL analytics | Read the business question, SQL and results for each report. |
 | System monitoring | Check the database connection, row inventory, latest run and historical success rate. |
 
+**See incremental loading in one minute.** Open **ETL pipeline → Incremental loading demo**. Three measured synthetic runs show 94 inserts, an unchanged replay, then a price correction and one new item. Delivered revenue moves from R$1,206 to R$1,221. The fixture runs independently of Olist and the integration suite reproduces the displayed results.
+
+On **Data quality**, the payment reconciliation section shows the percentage of affected orders, the total absolute BRL difference, and counts by reason. Select an order to inspect its individual items, freight and payment records.
+
 ### Revenue and customer definitions
 
 Revenue is the sum of item prices on **delivered orders**, grouped by purchase date. Freight is excluded. Average order value divides this revenue by delivered orders with at least one item. The orders KPI includes every status. Customers are distinct `customer_unique_id` values. Products are distinct product IDs present on items in the filtered cohort. The review average weights each review equally.
@@ -107,7 +111,7 @@ The warehouse preserves one raw snapshot per successful batch. Cleaned staging a
 
 Install `pytest` alongside the application requirements and run `python -m pytest -q`. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database or use the local configured connection. Tests allocate a unique schema and remove it on completion. They exercise CSV validation, malformed fields, duplicate and foreign key rejection, rollback, repeated loads, modified and added items, filters, SQL metrics and reconciliation.
 
-The GitHub Actions workflow builds the Compose stack, waits for health checks, executes a synthetic import and runs the tests. Streamlit deploys application changes from `main`. Updating the hosted data requires a separate warehouse refresh. The public app connects with a restricted reader account. [Deployment guide](docs/deployment.md)
+The verification workflow builds the Compose stack, waits for health checks, executes a synthetic import and runs the tests. Streamlit deploys application changes from `main`. Maintainers can publish a verified historical snapshot through **Actions → Refresh hosted warehouse → Run workflow** on `main`. The public dashboard uses a separate read-only account. **System monitoring** shows the last committed publication. [Deployment guide](docs/deployment.md)
 
 ## Scope and limitations
 

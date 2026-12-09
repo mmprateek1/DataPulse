@@ -1,0 +1,29 @@
+[
+  {
+    "Run": "Initial import",
+    "Inserted": 94,
+    "Updated": 0,
+    "Unchanged": 0,
+    "Rejected": 0,
+    "Revenue (BRL)": 1206.0,
+    "Change (BRL)": 1206.0
+  },
+  {
+    "Run": "Identical replay",
+    "Inserted": 0,
+    "Updated": 0,
+    "Unchanged": 94,
+    "Rejected": 0,
+    "Revenue (BRL)": 1206.0,
+    "Change (BRL)": 0.0
+  },
+  {
+    "Run": "Price correction and new item",
+    "Inserted": 1,
+    "Updated": 1,
+    "Unchanged": 93,
+    "Rejected": 0,
+    "Revenue (BRL)": 1221.0,
+    "Change (BRL)": 15.0
+  }
+]

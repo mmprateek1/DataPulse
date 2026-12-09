@@ -1,0 +1,42 @@
+name: Refresh hosted warehouse
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: datapulse-hosted-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    environment: datapulse-publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ephemeral_runner_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:ephemeral_runner_password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Verify the historical Olist archive
+        run: |
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/olist.zip" https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce
+          echo "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784  $RUNNER_TEMP/olist.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/olist.zip" -d "$RUNNER_TEMP/olist"
+      - name: Run ETL on disposable PostgreSQL
+        run: python -m datapulse.pipeline --directory "$RUNNER_TEMP/olist"
+      - name: Publish and verify approved analytical fields
+        env:
+          HOSTED_REFRESH_URL: ${{ secrets.HOSTED_REFRESH_URL }}
+        run: python -m datapulse.refresh

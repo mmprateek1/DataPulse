@@ -172,3 +172,119 @@ def test_late_csv_failure_is_atomic_and_retryable(db, files):
         )
     reviews.write_bytes(original)
     assert run(db, files, DEMO)["loaded"] == 94
+
+
+def test_recorded_demo_matches_pipeline(db):
+    import json
+    from datapulse.incremental_demo import measure, PREVIEW
+
+    assert measure(db) == json.loads(PREVIEW.read_text())
+
+
+def test_refresh_migration_and_reconciliation_edges(db, files):
+    from datapulse.database import initialize
+    from datapulse.refresh import validate_snapshot
+
+    run(db, files, DEMO)
+    with db.begin() as conn:
+        initialize(conn)
+        initialize(conn)
+        assert (
+            conn.exec_driver_sql(
+                "SELECT count(*) FROM schema_migrations WHERE version=1"
+            ).scalar_one()
+            == 1
+        )
+        with pytest.raises(ValueError, match="snapshot count mismatch"):
+            validate_snapshot(conn)
+        conn.exec_driver_sql(
+            "DELETE FROM fact_payments WHERE order_id IN ('demo-o0','demo-o1')"
+        )
+        conn.exec_driver_sql(
+            "DELETE FROM fact_order_items WHERE order_id IN ('demo-o1','demo-o2')"
+        )
+        conn.exec_driver_sql(
+            "UPDATE fact_payments SET payment_value=payment_value+0.02 WHERE order_id='demo-o3'"
+        )
+    params = dict(start=date(2024, 1, 1), end=date(2024, 12, 31), state="All states")
+    flags = report(db, "Payment reconciliation", params).set_index("order_id")
+    assert set(flags.reason) == {
+        "Missing payment",
+        "Missing items",
+        "Missing items and payment",
+        "Amount mismatch",
+    }
+    assert flags.cohort_orders.unique().tolist() == [18]
+    assert flags.loc["demo-o0", "difference"] == -55
+    assert flags.loc["demo-o1", "difference"] == 0
+    assert flags.loc["demo-o2", "difference"] == 59
+    assert flags.difference.abs().sum() == pytest.approx(114.02)
+
+
+def test_atomic_publication_preserves_last_snapshot(db, files, monkeypatch):
+    import datapulse.refresh as refresh
+    from datapulse.database import initialize
+
+    batch = run(db, files, DEMO)
+    # Exercise the publisher on a tiny fixture with the historical batch metadata it requires.
+    with db.begin() as src:
+        src.exec_driver_sql(
+            "UPDATE pipeline_runs SET dataset='Olist historical', extracted=550688"
+        )
+        expected = {
+            table: src.exec_driver_sql(f"SELECT count(*) FROM {table}").scalar_one()
+            for table in refresh.EXPECTED_COUNTS
+        }
+    monkeypatch.setattr(refresh, "EXPECTED_COUNTS", expected)
+    monkeypatch.setattr(refresh, "EXPECTED_REVENUE", Decimal("1206.00"))
+
+    schema = "publish_test_" + uuid.uuid4().hex
+    with db.begin() as conn:
+        conn.exec_driver_sql(f"CREATE SCHEMA {schema}")
+    target = create_engine(db.url, connect_args={"options": f"-c search_path={schema}"})
+    try:
+        with target.begin() as dst:
+            initialize(dst)
+        assert str(refresh.publish(db, target)) == batch["id"]
+        refresh.publish(db, target)
+        with target.begin() as dst:
+            assert (
+                dst.exec_driver_sql(
+                    "SELECT count(*) FROM warehouse_refreshes"
+                ).scalar_one()
+                == 1
+            )
+            assert (
+                dst.exec_driver_sql("SELECT count(*) FROM raw_records").scalar_one()
+                == 0
+            )
+            assert (
+                dst.exec_driver_sql(
+                    "SELECT max(customer_zip_code_prefix) FROM dim_customers"
+                ).scalar_one()
+                == ""
+            )
+            dst.exec_driver_sql(
+                "INSERT INTO dim_products(product_id) VALUES ('unexpected')"
+            )
+        with db.begin() as src:
+            src.exec_driver_sql("UPDATE dim_customers SET customer_city='Changed'")
+        with pytest.raises(ValueError, match="dim_products"):
+            refresh.publish(db, target)
+        with target.connect() as dst:
+            assert (
+                dst.exec_driver_sql(
+                    "SELECT count(*) FROM dim_customers WHERE customer_city='Changed'"
+                ).scalar_one()
+                == 0
+            )
+            assert (
+                dst.exec_driver_sql(
+                    "SELECT count(*) FROM warehouse_refreshes"
+                ).scalar_one()
+                == 1
+            )
+    finally:
+        target.dispose()
+        with db.begin() as conn:
+            conn.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")

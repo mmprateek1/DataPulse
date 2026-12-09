@@ -7,3 +7,4 @@
 !.streamlit/config.toml
 !streamlit_app.py
 **/__pycache__/
+!datapulse/incremental_preview.json

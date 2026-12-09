@@ -5,6 +5,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
 from .catalog import SOURCES
+from .migrations import migrate
 
 
 def setting(key, default=""):
@@ -71,3 +72,4 @@ def initialize(conn):
     ]
     for sql in ddl:
         conn.execute(text(sql))
+    migrate(conn)
