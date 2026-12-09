@@ -8,7 +8,7 @@ DataPulse takes Olist's historical Brazilian e-commerce CSVs from source files t
 
 [Open the live DataPulse dashboard](https://mmprateek1-datapulse-streamlit-app-btglmc.streamlit.app/)
 
-No sign-in is required. Start on **Overview** to explore 99,441 orders by purchase period and customer state. Select **Light** or **Dark** in the upper-right corner to change the theme. Open **SQL analytics → Payment reconciliation** to see how item prices, freight, and payments compare for the selected orders.
+No sign-in is required. Start on **Overview** to explore 99,441 orders by purchase period and customer state. Use the sun-and-moon switch in the upper-right corner to change the theme. Open **SQL analytics → Payment reconciliation** to see how item prices, freight, and payments compare for the selected orders.
 
 ![Public commerce overview showing historical revenue, order totals, and the theme controls](docs/overview.png)
 
